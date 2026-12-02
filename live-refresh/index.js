@@ -408,14 +408,25 @@ async function executeDirectNotify(inputs, fetchFn = fetchWithTimeout) {
       ? { status: 'Disabled', tint: '#8E8E93' }
       : finalStateFor(run.conclusion);
     const endPayload = { progress: 100, status: finalState.status, tint: finalState.tint, keepFor: 60 };
+    let endedCount = 0;
+    let failedCount = 0;
     for (const match of sortedMatches) {
       try {
         await endNotifyActivity(match.activityId, token, endPayload, fetchFn);
+        endedCount += 1;
       } catch (err) {
+        failedCount += 1;
         warning(`Notify end failed for ${match.activityId}: ${err.message}`);
       }
     }
-    return { ok: true, status: 'ended', count: sortedMatches.length, conclusion: finalState.status };
+    if (failedCount > 0) {
+      // Reporting a failed acknowledgement must not throw or fail the build.
+      // count is acknowledged ends, not attempted matches or device acceptance.
+      return { ok: false, status: 'error', reason: 'notify_end_error',
+        count: endedCount, failedCount, conclusion: finalState.status,
+        error: `Notify end failed for ${failedCount} of ${sortedMatches.length} matching activities` };
+    }
+    return { ok: true, status: 'ended', count: endedCount, conclusion: finalState.status };
   }
 
   // 5. Active Start or Refresh

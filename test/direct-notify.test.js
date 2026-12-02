@@ -5,6 +5,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
+// Every exercised boundary must use the explicit synthetic fixture below.
+globalThis.fetch = async () => { throw new Error('Live network is forbidden in Direct Notify unit tests'); };
+
 const {
   executeDirectNotify,
   normalizeConfig,
@@ -33,6 +36,7 @@ function createHarness({
   configFailure = false,
   githubFailure = false,
   notifyFailure = false,
+  endFailures = {},
   throttleStart = false,
   activities = [],
   onStart = null,
@@ -160,6 +164,10 @@ function createHarness({
       if (method === 'DELETE') {
         const idMatch = urlStr.match(/live-activity\/([^?]+)/);
         const delId = idMatch ? decodeURIComponent(idMatch[1]) : '';
+        if (endFailures[delId] === 'network') throw new Error('Synthetic Notify end connection failure');
+        if (endFailures[delId] === 'http') {
+          return { ok: false, status: 503, text: async () => 'Synthetic Notify end 503' };
+        }
         const idx = currentActivities.findIndex(a => a.activityId === delId);
         if (idx >= 0) currentActivities.splice(idx, 1);
         return {
@@ -186,6 +194,69 @@ function createHarness({
 
   return { mockFetch, defaultInputs, calls, currentActivities };
 }
+
+function terminalFixtures() {
+  return ['LA_END_OLDER', 'LA_END_NEWER'].map((activityId, index) => ({
+    activityId, state: 'active',
+    content: { button: { url: 'https://github.com/davidpovarsky/demo/actions/runs/42' } },
+    createdAt: `2026-10-07T${10 + index}:00:00Z`,
+  }));
+}
+
+test('terminal acknowledgement: partial HTTP failure reports only the successful end', async () => {
+  const h = createHarness({ activities: terminalFixtures(), run: { status: 'completed', conclusion: 'success' },
+    endFailures: { LA_END_NEWER: 'http' } });
+  const result = await executeDirectNotify({ ...h.defaultInputs, event: 'final' }, h.mockFetch);
+  assert.equal(result.ok, false); assert.equal(result.status, 'error');
+  assert.equal(result.reason, 'notify_end_error'); assert.equal(result.count, 1); assert.equal(result.failedCount, 1);
+  assert.equal(result.conclusion, 'Success');
+  assert.deepEqual(h.currentActivities.map(a => a.activityId), ['LA_END_NEWER']);
+  assert.equal(h.calls.filter(c => c.method === 'DELETE').length, 2, 'A failed first end must not skip the next match');
+  assert.equal(h.calls.filter(c => c.method === 'POST').length, 0);
+});
+
+test('terminal acknowledgement: all HTTP failures are reported without throwing', async () => {
+  const h = createHarness({ activities: terminalFixtures(), run: { status: 'completed', conclusion: 'cancelled' },
+    endFailures: { LA_END_NEWER: 'http', LA_END_OLDER: 'http' } });
+  const result = await executeDirectNotify({ ...h.defaultInputs, event: 'final' }, h.mockFetch);
+  assert.equal(result.ok, false); assert.equal(result.status, 'error');
+  assert.equal(result.reason, 'notify_end_error'); assert.equal(result.count, 0); assert.equal(result.failedCount, 2);
+  assert.equal(result.conclusion, 'Cancelled'); assert.equal(h.currentActivities.length, 2);
+  assert.equal(h.calls.filter(c => c.method === 'DELETE').length, 2);
+});
+
+test('terminal acknowledgement: a network failure remains fail-open and is not counted as an end', async () => {
+  const h = createHarness({ activities: terminalFixtures(), run: { status: 'completed', conclusion: 'failure' },
+    endFailures: { LA_END_NEWER: 'network' } });
+  const result = await executeDirectNotify({ ...h.defaultInputs, event: 'final' }, h.mockFetch);
+  assert.equal(result.ok, false); assert.equal(result.reason, 'notify_end_error');
+  assert.equal(result.count, 1); assert.equal(result.failedCount, 1); assert.equal(result.conclusion, 'Failed');
+  assert.equal(h.calls.filter(c => c.method === 'DELETE').length, 2);
+});
+
+test('terminal acknowledgement: disabled cleanup reports partial failure accurately', async () => {
+  const h = createHarness({ activities: terminalFixtures(), endFailures: { LA_END_NEWER: 'http' },
+    config: { enabled: false, repositories: { '*': true }, branches: {}, endExistingWhenDisabled: true } });
+  const result = await executeDirectNotify({ ...h.defaultInputs, event: 'refresh' }, h.mockFetch);
+  assert.equal(result.ok, false); assert.equal(result.reason, 'notify_end_error');
+  assert.equal(result.count, 1); assert.equal(result.failedCount, 1); assert.equal(result.conclusion, 'Disabled');
+  assert.equal(h.calls.filter(c => c.method === 'POST').length, 0);
+});
+
+test('terminal acknowledgement: full success keeps the established result shape', async () => {
+  const h = createHarness({ activities: terminalFixtures(), run: { status: 'completed', conclusion: 'success' } });
+  const result = await executeDirectNotify({ ...h.defaultInputs, event: 'final' }, h.mockFetch);
+  assert.deepEqual(result, { ok: true, status: 'ended', count: 2, conclusion: 'Success' });
+  assert.equal(h.currentActivities.length, 0);
+});
+
+test('terminal acknowledgement: endExistingWhenDisabled false policy is unchanged', async () => {
+  const h = createHarness({ activities: terminalFixtures(), run: { status: 'completed', conclusion: 'success' },
+    config: { enabled: false, repositories: { '*': true }, branches: {}, endExistingWhenDisabled: false } });
+  const result = await executeDirectNotify({ ...h.defaultInputs, event: 'final' }, h.mockFetch);
+  assert.deepEqual(result, { ok: true, status: 'skipped', reason: 'disabled_by_config' });
+  assert.equal(h.calls.filter(c => c.method === 'DELETE').length, 0);
+});
 
 // 1. start with no existing activity
 test('start with no existing activity creates a new activity without new=1', async () => {
