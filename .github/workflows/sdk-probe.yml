@@ -27,6 +27,7 @@ jobs:
               func perform() async throws -> some IntentResult {
                   .result()
               }
+          }
           struct ProbeEntity: AppEntity {
               static let typeDisplayRepresentation: TypeDisplayRepresentation = "Probe"
               static let defaultQuery = ProbeQuery()
@@ -38,9 +39,10 @@ jobs:
                   identifiers.map { ProbeEntity(id: $0) }
               }
           }
-          let card = CardSnippet<ProbeEntity, Text>(supportedFamilies: [.small]) { entity, context in
+          let card = CardSnippet<ProbeEntity, Text>(supportedFamilies: []) { entity, context in
               Text(entity.id)
           }
           SWIFT
           xcrun --sdk iphoneos swiftc -typecheck -target arm64-apple-ios27.3 -sdk "$(xcrun --sdk iphoneos --show-sdk-path)" Probe.swift
+
 
