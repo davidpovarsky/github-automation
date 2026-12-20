@@ -1,0 +1,35 @@
+name: SDK 27.3 qualification
+on:
+  push:
+    branches:
+      - cov05-sdk-probe-20261220
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: xcode-27
+    timeout-minutes: 10
+    steps:
+      - name: Compile public App Intents APIs
+        shell: bash
+        run: |
+          set -euo pipefail
+          export DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          cat > Probe.swift <<'SWIFT'
+          import AppIntents
+          import SwiftUI
+          @AppIntent(.tool)
+          struct Probe: AppIntent {
+              static let title: LocalizedStringResource = "Probe"
+              static let description = IntentDescription("SDK qualification")
+              func perform() async throws -> some IntentResult {
+                  .result()
+              }
+          }
+          struct ProbeCard: CardSnippet {
+              var body: some View { Text("Probe") }
+          }
+          SWIFT
+          xcrun --sdk iphoneos swiftc -typecheck -target arm64-apple-ios27.3 -sdk "$(xcrun --sdk iphoneos --show-sdk-path)" Probe.swift
