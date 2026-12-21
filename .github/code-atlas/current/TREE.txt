@@ -1,0 +1,8 @@
+# github-automation · cov05-sdk-probe-20261220 · 93b845587e · 6 tracked paths (synced 2026-12-21)
+
+.github/  (2)
+  .github/workflows/  (2)
+.gitignore
+AGENTS.md
+CLAUDE.md
+EVIDENCE_ARCHIVE.md
