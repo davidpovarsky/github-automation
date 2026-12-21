@@ -1,0 +1,45 @@
+path	size	category
+.github/workflows/account-monitor.yml	1212	בנייה וכלים
+.github/workflows/deploy-live-activity-worker.yml	3198	בנייה וכלים
+.github/workflows/evidence-hygiene-guard.yml	3799	בנייה וכלים
+.github/workflows/live-activity-bridge.yml	1456	בנייה וכלים
+.github/workflows/monitor.yml	7327	בנייה וכלים
+.github/workflows/test-event-driven.yml	2479	בנייה וכלים
+.github/workflows/test-monitor.yml	2541	בנייה וכלים
+.github/workflows/test-notify.yml	4107	בנייה וכלים
+.github/workflows/test-workflow-run-watcher.yml	911	בנייה וכלים
+.github/workflows/validate.yml	3245	בנייה וכלים
+.github/workflows/watcher-source-test.yml	1824	בנייה וכלים
+.gitignore	560	משאבים ונכסים
+AGENTS.md	2953	תיעוד
+CLAUDE.md	2953	תיעוד
+EVIDENCE_ARCHIVE.md	1272	תיעוד
+README.md	2937	תיעוד
+action.yml	2899	בנייה וכלים
+config.json	150	משאבים ונכסים
+examples/build-with-notify.yml	3043	בנייה וכלים
+index.js	13464	מימוש
+live-refresh/action.yml	1192	בנייה וכלים
+live-refresh/index.js	23566	מימוש
+migration/DIRECT_NOTIFY_ROLLOUT.md	13084	תיעוד
+migration/LIVE_ACTIVITY_MIGRATION.md	2352	תיעוד
+migration/SOURCE_INTEGRITY_REVIEW_20261202.md	3177	תיעוד
+migration/backlog-cleanup-report.json	10068	משאבים ונכסים
+migration/direct-notify-rollout-report.json	229051	משאבים ונכסים
+package-lock.json	49412	משאבים ונכסים
+package.json	351	בנייה וכלים
+scripts/account-monitor.js	11975	מימוש
+scripts/cleanup-backlog.js	6702	מימוש
+scripts/inspect-queued.js	1178	מימוש
+scripts/instrument-workflows.js	7236	מימוש
+scripts/mass-rollout.js	17372	מימוש
+scripts/monitor-run.js	7788	מימוש
+scripts/update-all-bridges.js	4331	שירותים וליבה
+templates/live-activity-bridge.yml	1233	בנייה וכלים
+templates/notify-live-activity-watcher.yml	1008	בנייה וכלים
+test/direct-notify.test.js	38376	בדיקות
+test/migration.test.js	4659	בדיקות
+test/worker-behavior.test.mjs	15157	בדיקות
+worker/package.json	42	בנייה וכלים
+worker/src/index.js	15366	מימוש
+wrangler.toml	345	בנייה וכלים
