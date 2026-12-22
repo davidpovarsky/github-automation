@@ -1,0 +1,44 @@
+name: Public Hygiene, Code Atlas & Fork Drift Watch
+
+# Free daily public-repo monitor: strictly scans ONLY public, non-archived
+# repositories of davidpovarsky for hygiene guard, live Code Atlas,
+# EVIDENCE_ARCHIVE.md, UPSTREAM_FORK.md (forks), and zero forbidden paths.
+# Uses ONLY default GITHUB_TOKEN, zero private repo access, zero secrets,
+# and zero GitHub Actions Artifact storage ($0).
+on:
+  schedule:
+    - cron: "43 5 * * *"
+  workflow_dispatch:
+    inputs:
+      fail_on_drift:
+        description: "Fail the workflow if any public repository has drift"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: public-hygiene-drift-watch
+  cancel-in-progress: true
+
+jobs:
+  hygiene-drift-watch:
+    name: Check public repos for hygiene, atlas & fork provenance drift
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run public-only hygiene drift watch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WATCH_OWNER: davidpovarsky
+          FAIL_ON_DRIFT: ${{ inputs.fail_on_drift || 'false' }}
+        run: node scripts/public-hygiene-drift-watch.mjs
